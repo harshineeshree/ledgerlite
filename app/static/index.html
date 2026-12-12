@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ledgerlite</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d6b46'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h10' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="wordmark" href="/">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="currentColor"/>
+          <path class="wordmark-lines" d="M8 11h16M8 16h16M8 21h10" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        ledgerlite
+      </a>
+      <a class="api-link" href="/docs">API docs</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div id="load-error" class="banner" role="alert" hidden>
+      <p>Couldn't load your expenses. Check that the ledgerlite server is running, then try again.</p>
+      <button id="retry-button" type="button" class="button button-quiet">Try again</button>
+    </div>
+
+    <section class="panel add" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add an expense</h2>
+      <form id="expense-form" novalidate>
+        <div class="field field-amount">
+          <label for="amount">Amount</label>
+          <div class="input-prefix">
+            <span id="currency-symbol" aria-hidden="true"></span>
+            <input id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0.00"
+                   aria-describedby="amount-error">
+          </div>
+          <p id="amount-error" class="field-error" hidden></p>
+        </div>
+        <div class="field field-category">
+          <label for="category">Category</label>
+          <input id="category" name="category" list="category-options" autocomplete="off" maxlength="40"
+                 placeholder="Food, Rent, Travel…" aria-describedby="category-error">
+          <datalist id="category-options"></datalist>
+          <p id="category-error" class="field-error" hidden></p>
+        </div>
+        <div class="field field-date">
+          <label for="date">Date</label>
+          <input id="date" name="date" type="date" aria-describedby="date-error">
+          <p id="date-error" class="field-error" hidden></p>
+        </div>
+        <div class="field field-description">
+          <label for="description">Description <span class="optional">(optional)</span></label>
+          <input id="description" name="description" maxlength="120" autocomplete="off">
+        </div>
+        <div class="form-actions">
+          <button id="add-button" type="submit" class="button button-primary">Add expense</button>
+        </div>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section class="panel summary" aria-labelledby="summary-month">
+      <h2 id="summary-month">This month</h2>
+      <p class="summary-total">
+        <span id="summary-total" class="figure-hero"></span>
+        <span id="summary-note" class="summary-note"></span>
+      </p>
+      <div id="summary-breakdown" hidden>
+        <h3 class="summary-subhead">By category</h3>
+        <ol id="summary-bars" class="bars"></ol>
+      </div>
+      <p id="summary-empty" class="empty-note" hidden></p>
+    </section>
+
+    <section class="panel ledger" aria-labelledby="expenses-heading">
+      <div class="panel-head">
+        <h2 id="expenses-heading" tabindex="-1">Expenses</h2>
+        <p id="expense-count" class="count"></p>
+      </div>
+      <table id="expense-table" class="ledger-table" hidden>
+        <caption class="visually-hidden">All expenses, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="date">Date</th>
+            <th scope="col" class="desc">Description</th>
+            <th scope="col" class="category">Category</th>
+            <th scope="col" class="amount">Amount</th>
+            <th scope="col" class="actions"><span class="visually-hidden">Delete</span></th>
+          </tr>
+        </thead>
+        <tbody id="expense-rows"></tbody>
+      </table>
+      <div id="expense-empty" class="empty" hidden>
+        <p class="empty-title">No expenses yet</p>
+        <p>Add your first one with the form, and it shows up here.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <form method="dialog">
+      <h2 id="delete-title">Delete this expense?</h2>
+      <p id="delete-detail"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="button button-quiet" autofocus>Cancel</button>
+        <button value="delete" class="button button-danger">Delete expense</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,15 +1,23 @@
-"""HTTP API. Run with: uvicorn --factory app.main:create_app"""
+"""HTTP API and the browser page. Run with: uvicorn --factory app.main:create_app"""
 
 from __future__ import annotations
 
+import mimetypes
 import sqlite3
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.db import Database, from_cents, to_cents
 from app.models import Expense, ExpenseIn, Summary
 
 MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"
+STATIC_DIR = Path(__file__).parent / "static"
+
+# Windows can map .js to text/plain in the registry; browsers refuse ES modules served that way.
+mimetypes.add_type("text/javascript", ".js")
 
 
 def _expense(row: sqlite3.Row) -> Expense:
@@ -26,6 +34,11 @@ def create_app(db_path: str = ":memory:") -> FastAPI:
     app = FastAPI(title="ledgerlite", version="0.1.0")
     db = Database(db_path)
     app.state.db = db
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
 
     @app.post("/expenses", status_code=201)
     def create_expense(body: ExpenseIn) -> Expense:
