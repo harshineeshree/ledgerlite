@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+.forgeline/
+.forgeline_holdout/
+.coverage
+coverage.json
+*.db
+.venv/

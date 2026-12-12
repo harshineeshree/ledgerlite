@@ -1,0 +1,16 @@
+[project]
+name = "ledgerlite"
+version = "0.1.0"
+description = "A tiny expense tracker API; the demo target for Forgeline."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+relative_files = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
