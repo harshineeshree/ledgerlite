@@ -50,13 +50,10 @@ def create_app(db_path: str = ":memory:") -> FastAPI:
 
     @app.get("/expenses")
     def list_expenses(q: str | None = None) -> list[Expense]:
+        rows = db.query("SELECT * FROM expenses ORDER BY id")
         if q is not None and q != "":
-            rows = db.query(
-                "SELECT * FROM expenses WHERE description LIKE ? ORDER BY id",
-                (f"%{q}%",),
-            )
-        else:
-            rows = db.query("SELECT * FROM expenses ORDER BY id")
+            q_folded = q.casefold()
+            rows = [r for r in rows if q_folded in r["description"].casefold()]
         return [_expense(r) for r in rows]
 
     @app.get("/expenses/{expense_id}")
