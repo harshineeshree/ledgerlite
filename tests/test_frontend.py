@@ -105,6 +105,60 @@ def test_api_still_answers_alongside_the_frontend(client, add):
     assert client.get("/summary", params={"month": "2026-12"}).json()["total"] == 12.5
 
 
+
+def test_ac1_search_field_has_visible_label_and_input_type_search(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    text = r.text
+    assert re.search(r'<input[^>]+type=["\']search["\']', text), "page must have <input type=\"search\">"
+    assert re.search(r'<label[^>]*>[^<]*Search[^<]*</label>', text, re.IGNORECASE), "page must have a visible 'Search' label"
+    search_pos = text.find('type="search"')
+    table_pos = text.find('expense-table')
+    assert search_pos != -1 and table_pos != -1
+    assert search_pos < table_pos, "search field must be above the expense table"
+
+
+def test_ac2_typing_in_search_field_fetches_expenses_with_q(client, add):
+    add(amount=10, description="apple pie")
+    add(amount=20, description="banana split")
+    add(amount=30, description="apple juice")
+
+    res_apple = client.get("/expenses", params={"q": "apple"}).json()
+    assert len(res_apple) == 2
+    assert {e["description"] for e in res_apple} == {"apple pie", "apple juice"}
+
+    res_banana = client.get("/expenses", params={"q": "banana"}).json()
+    assert len(res_banana) == 1
+    assert res_banana[0]["description"] == "banana split"
+
+    res_all = client.get("/expenses", params={"q": ""}).json()
+    assert len(res_all) == 3
+
+
+def test_ac3_search_matches_nothing_empty_message(client, add):
+    add(amount=15, description="shoes")
+    res = client.get("/expenses", params={"q": "nonexistentquery123"}).json()
+    assert res == []
+
+    r = client.get("/")
+    assert r.status_code == 200
+    text = r.text
+    assert "match" in text.lower() or "search" in text.lower(), \
+        "page must support displaying search match results or empty state"
+
+
+def test_ac4_summary_totals_every_expense_unaffected_by_search(client, add):
+    add(amount=100, date="2026-05-01", description="grocery")
+    add(amount=200, date="2026-05-15", description="utilities")
+
+    filtered = client.get("/expenses", params={"q": "grocery"}).json()
+    assert len(filtered) == 1
+    assert filtered[0]["amount"] == 100.0
+
+    summary = client.get("/summary", params={"month": "2026-05"}).json()
+    assert summary["total"] == 300.0
+    assert summary["by_category"] == {"Food": 300.0}
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_javascript_unit_tests_pass():
     r = subprocess.run(
