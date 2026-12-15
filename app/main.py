@@ -49,8 +49,15 @@ def create_app(db_path: str = ":memory:") -> FastAPI:
         return Expense(id=new_id, **body.model_dump())
 
     @app.get("/expenses")
-    def list_expenses() -> list[Expense]:
-        return [_expense(r) for r in db.query("SELECT * FROM expenses ORDER BY id")]
+    def list_expenses(q: str | None = None) -> list[Expense]:
+        if q is not None and q != "":
+            rows = db.query(
+                "SELECT * FROM expenses WHERE description LIKE ? ORDER BY id",
+                (f"%{q}%",),
+            )
+        else:
+            rows = db.query("SELECT * FROM expenses ORDER BY id")
+        return [_expense(r) for r in rows]
 
     @app.get("/expenses/{expense_id}")
     def get_expense(expense_id: int) -> Expense:

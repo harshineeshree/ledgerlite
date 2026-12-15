@@ -112,3 +112,58 @@ def test_file_database_persists_across_apps(tmp_path):
     first = TestClient(create_app(db))
     first.post("/expenses", json={"amount": 9, "category": "Food", "date": "2026-01-05"})
     assert [e["amount"] for e in TestClient(create_app(db)).get("/expenses").json()] == [9.0]
+
+
+def test_ac1_search_expenses_by_description_case_insensitive(client, add):
+    e1 = add(description="Morning Coffee")
+    e2 = add(description="coffee bean")
+    e3 = add(description="Iced CoFfEe")
+    e4 = add(description="Tea")
+    e5 = add(description="Coffee shop")
+
+    r = client.get("/expenses", params={"q": "coffee"})
+    assert r.status_code == 200
+    ids = [e["id"] for e in r.json()]
+    assert set(ids) == {e1["id"], e2["id"], e3["id"], e5["id"]}
+    assert e4["id"] not in ids
+
+    r_upper = client.get("/expenses", params={"q": "COFFEE"})
+    assert r_upper.status_code == 200
+    ids_upper = [e["id"] for e in r_upper.json()]
+    assert set(ids_upper) == {e1["id"], e2["id"], e3["id"], e5["id"]}
+
+
+def test_ac1_search_expenses_partial_and_unicode(client, add):
+    e1 = add(description="Café au Lait")
+    e2 = add(description="café")
+    e3 = add(description="Coffee")
+
+    r = client.get("/expenses", params={"q": "café"})
+    assert r.status_code == 200
+    ids = [e["id"] for e in r.json()]
+    assert set(ids) == {e1["id"], e2["id"]}
+    assert e3["id"] not in ids
+
+
+def test_ac2_list_expenses_without_q_returns_all(client, add):
+    e1 = add(description="Groceries")
+    e2 = add(description="Rent")
+    e3 = add(description="")
+
+    r = client.get("/expenses")
+    assert r.status_code == 200
+    ids = [e["id"] for e in r.json()]
+    assert ids == [e1["id"], e2["id"], e3["id"]]
+
+
+def test_ac3_search_matching_nothing_returns_empty_list_200(client, add):
+    add(description="Groceries")
+    add(description="Rent")
+
+    r = client.get("/expenses", params={"q": "nonexistentterm"})
+    assert r.status_code == 200
+    assert r.json() == []
+
+    r_empty_q = client.get("/expenses", params={"q": "xyz999"})
+    assert r_empty_q.status_code == 200
+    assert r_empty_q.json() == []
