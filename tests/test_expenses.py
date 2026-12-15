@@ -114,56 +114,69 @@ def test_file_database_persists_across_apps(tmp_path):
     assert [e["amount"] for e in TestClient(create_app(db)).get("/expenses").json()] == [9.0]
 
 
-def test_ac1_search_expenses_by_description_case_insensitive(client, add):
-    e1 = add(description="Morning Coffee")
-    e2 = add(description="coffee bean")
-    e3 = add(description="Iced CoFfEe")
-    e4 = add(description="Tea")
-    e5 = add(description="Coffee shop")
+def test_ac1_percent_and_underscore_literal(client, add):
+    add(description="50% off lunch")
+    add(description="500 rupees")
+    add(description="50 percent")
+    
+    res = client.get("/expenses", params={"q": "50%"}).json()
+    descriptions = [e["description"] for e in res]
+    assert descriptions == ["50% off lunch"]
 
-    r = client.get("/expenses", params={"q": "coffee"})
-    assert r.status_code == 200
-    ids = [e["id"] for e in r.json()]
-    assert set(ids) == {e1["id"], e2["id"], e3["id"], e5["id"]}
-    assert e4["id"] not in ids
+    add(description="a_b")
+    add(description="axb")
+    add(description="a-b")
 
-    r_upper = client.get("/expenses", params={"q": "COFFEE"})
-    assert r_upper.status_code == 200
-    ids_upper = [e["id"] for e in r_upper.json()]
-    assert set(ids_upper) == {e1["id"], e2["id"], e3["id"], e5["id"]}
-
-
-def test_ac1_search_expenses_partial_and_unicode(client, add):
-    e1 = add(description="Café au Lait")
-    e2 = add(description="café")
-    e3 = add(description="Coffee")
-
-    r = client.get("/expenses", params={"q": "café"})
-    assert r.status_code == 200
-    ids = [e["id"] for e in r.json()]
-    assert set(ids) == {e1["id"], e2["id"]}
-    assert e3["id"] not in ids
+    res2 = client.get("/expenses", params={"q": "a_b"}).json()
+    descriptions2 = [e["description"] for e in res2]
+    assert descriptions2 == ["a_b"]
 
 
-def test_ac2_list_expenses_without_q_returns_all(client, add):
-    e1 = add(description="Groceries")
-    e2 = add(description="Rent")
-    e3 = add(description="")
+def test_ac2_case_insensitive_all_letters(client, add):
+    add(description="café")
+    res1 = client.get("/expenses", params={"q": "CAFÉ"}).json()
+    assert len(res1) == 1
+    assert res1[0]["description"] == "café"
 
-    r = client.get("/expenses")
-    assert r.status_code == 200
-    ids = [e["id"] for e in r.json()]
-    assert ids == [e1["id"], e2["id"], e3["id"]]
+    add(description="CAFÉ AU LAIT")
+    res2 = client.get("/expenses", params={"q": "café"}).json()
+    descriptions2 = [e["description"] for e in res2]
+    assert "CAFÉ AU LAIT" in descriptions2
+
+    add(description="über")
+    res3 = client.get("/expenses", params={"q": "ÜBER"}).json()
+    assert len(res3) == 1
+    assert res3[0]["description"] == "über"
 
 
-def test_ac3_search_matching_nothing_returns_empty_list_200(client, add):
-    add(description="Groceries")
+def test_ac3_existing_behaviour_unchanged(client, add):
+    add(description="Lunch")
+    res_lower = client.get("/expenses", params={"q": "lunch"}).json()
+    assert len(res_lower) == 1
+    assert res_lower[0]["description"] == "Lunch"
+
+    res_upper = client.get("/expenses", params={"q": "LUNCH"}).json()
+    assert len(res_upper) == 1
+    assert res_upper[0]["description"] == "Lunch"
+
+    # No q returns every expense
+    add(description="Taxi")
     add(description="Rent")
+    all_expenses = client.get("/expenses").json()
+    assert len(all_expenses) == 3
+    assert [e["description"] for e in all_expenses] == ["Lunch", "Taxi", "Rent"]
 
-    r = client.get("/expenses", params={"q": "nonexistentterm"})
-    assert r.status_code == 200
-    assert r.json() == []
+    # q matching nothing returns empty list with status 200
+    res_none = client.get("/expenses", params={"q": "nonexistent12345"})
+    assert res_none.status_code == 200
+    assert res_none.json() == []
 
-    r_empty_q = client.get("/expenses", params={"q": "xyz999"})
-    assert r_empty_q.status_code == 200
-    assert r_empty_q.json() == []
+
+
+
+
+
+
+
+
+
