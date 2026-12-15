@@ -41,6 +41,7 @@ const el = {
   dialog: byId("delete-dialog"),
   deleteDetail: byId("delete-detail"),
   toast: byId("toast"),
+  search: byId("search"),
 };
 
 const fields = {
@@ -62,7 +63,7 @@ const TRASH_ICON =
   '<path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 10.1a1.5 1.5 0 0 0 1.5 1.4h4.6' +
   'a1.5 1.5 0 0 0 1.5-1.4l.7-10.1M8.5 8.5v5.5M11.5 8.5v5.5"/></svg>';
 
-const state = { expenses: [], categories: [], month: monthKey(new Date()), pendingDelete: null };
+const state = { expenses: [], categories: [], month: monthKey(new Date()), pendingDelete: null, search: "" };
 
 class ApiError extends Error {
   constructor(status) {
@@ -128,6 +129,18 @@ function renderExpenses() {
   el.rows.replaceChildren(...state.expenses.map(expenseRow));
   el.table.hidden = n === 0;
   el.empty.hidden = n > 0;
+  if (n === 0) {
+    if (state.search) {
+      el.empty.replaceChildren(
+        make("p", "empty-title", `No expenses match ${state.search}`),
+      );
+    } else {
+      el.empty.replaceChildren(
+        make("p", "empty-title", "No expenses yet"),
+        make("p", undefined, "Add your first one with the form, and it shows up here."),
+      );
+    }
+  }
   el.count.textContent = n ? `${n} ${n === 1 ? "expense" : "expenses"}` : "";
 }
 
@@ -175,8 +188,9 @@ function renderSummary(summary) {
 }
 
 async function refresh() {
+  const query = state.search ? `?q=${encodeURIComponent(state.search)}` : "";
   const [list, categories, summary] = await Promise.all([
-    api("GET", "/expenses"),
+    api("GET", `/expenses${query}`),
     api("GET", "/categories"),
     api("GET", `/summary?month=${state.month}`),
   ]);
@@ -303,4 +317,8 @@ el.dialog.addEventListener("close", async () => {
 el.currencySymbol.textContent = currencySymbol(CURRENCY, LOCALE);
 fields.date.value = todayISO(new Date());
 el.retry.addEventListener("click", load);
+el.search.addEventListener("input", async () => {
+  state.search = el.search.value;
+  await load();
+});
 load();

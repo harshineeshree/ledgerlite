@@ -344,6 +344,10 @@ input[aria-invalid="true"] {
   padding: 0 24px 12px;
 }
 
+.field-search {
+  padding: 0 24px 14px;
+}
+
 .panel-head h2:focus {
   outline: none;
 }
